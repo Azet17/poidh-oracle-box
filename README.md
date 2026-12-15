@@ -10,6 +10,8 @@ Built as an entry to poidh bounty [#1601](https://poidh.xyz/base/bounty/1601) â€
 
 **Live:** https://azet17.github.io/poidh-oracle-box/
 
+![THE ORACLE BOX ruling on poidh bounty #1601](docs/screenshot.png)
+
 ---
 
 ## What it does
