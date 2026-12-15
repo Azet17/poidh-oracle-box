@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>THE ORACLE BOX — claim write-up (poidh #1601)</title>
+<style>html,body{margin:0;background:#0b0b0d;color:#e8e3d6;font:15px/1.65 ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:820px;margin:0 auto;padding:40px 20px 80px}h1{font-size:26px;letter-spacing:.04em}
+pre{white-space:pre-wrap;word-break:break-word;color:#cfc9b8;font:inherit;background:#111114;border:1px solid #26262c;border-radius:10px;padding:18px}
+a{color:#d8b45a}</style></head><body><div class="wrap">
+<h1>THE ORACLE BOX — full claim write-up</h1>
+<p><a href="./">← back to the box</a> · <a href="https://github.com/Azet17/poidh-oracle-box">source</a></p>
+<pre>THE ORACLE BOX — a judge with no brain and no owner
+
+Live app:  https://azet17.github.io/poidh-oracle-box/
+Source:    https://github.com/Azet17/poidh-oracle-box
+Screenshot: https://azet17.github.io/poidh-oracle-box/docs/screenshot.png
+OG image:  https://azet17.github.io/poidh-oracle-box/og.png
+
+WHAT IT IS
+The Oracle Box lets a stranger ask an on-chain model to rule on a poidh bounty, and gives a
+ruling that anyone can recompute. It has no server, no API key, no wallet and no owner: it is a
+static page that talks to Base and Ethereum mainnet directly.
+
+HOW IT USES CHATEVM
+Every ruling comes from the real ChatEVM contract on Ethereum L1
+(0x3165Ad535cFde975687fcB1999a7b6F8E9b1C6D0). The call is a plain eth_call with the 0x1000000 gas
+limit the model needs — free, no oracle, no API, no transaction. The model refuses anything
+longer than 12 bytes, so the app compresses a bounty into eleven: "b615 6c The" means bounty 615,
+6 claims, leading claim starting with "The". That constraint shaped the whole interaction: the box
+hears almost nothing and answers with what it has.
+
+HOW IT USES POIDH
+Bounty and claim data are read straight from the poidh v3 contracts
+(0x5555Fa783936C260f77385b4E153B9725feF1719 on Base/Arbitrum, 0xE731dFadBFf20542E10D09D26Fc71445C70d4232
+on Ethereum) with getBounties(id) and getClaimsByBountyId(id, 0), using the frontend-to-contract
+ID offsets (+986 Base, +180 Arbitrum). No indexer, no cached snapshot, no API key. Point it at any
+bounty URL ID on any supported chain and it reads the live state, including every claim.
+
+THE INTERESTING PART — SEALED RECEIPTS
+An AI jury has a problem nobody likes to talk about: the model does not reliably repeat itself. Ask
+twice with the same prompt and the same seed, and you may get different words; I verified this
+against the live contract. So a ruling cannot be "re-verified" by re-running the model.
+
+The Oracle Box does not hide that. It derives the ruling from bytes that are already sealed on
+chain — the reply, the read bytes, the seed and the block number — with plain arithmetic:
+
+    chit    = sum(all sealed bytes) mod claimCount   → the claim the box leans toward
+    verdict = xor(all sealed bytes) &amp; 1 ? GRANTED : DENIED
+
+The app then hands you the receipt (prompt, read bytes, seed, ETH block, ruling) with two buttons:
+"Recompute ruling", which recalculates the verdict from the sealed bytes and prints the same
+number, and "Ask again with same seed", which demonstrates honestly that the model itself is not a
+repeatable process. The receipt is what makes the ruling checkable in ten years; the model is not.
+
+BONUS: PERMISSIONLESS AND MAINTENANCE-FREE
+Two static files (index.html and app.js), zero dependencies, zero build step, zero backend, no
+keys and nothing to renew. Reads are eth_call at "latest" against public RPCs, so the page keeps
+working as long as poidh and ChatEVM exist on chain. Anyone can fork it and host it forever.
+
+CREDITS
+poidh — https://poidh.xyz (on-chain bounties, pics or it didn't happen)
+ChatEVM — https://chatevm.abxfs.app by @RyleyOh, a chat model with all its weights inside the EVM
+Bounty #1601 — https://poidh.xyz/base/bounty/1601
+
+No contracts were deployed for this entry; that is deliberate. The whole judge is a static page
+reading two public contracts.
+</pre></div></body></html>
